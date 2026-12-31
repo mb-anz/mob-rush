@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mob Rush">
+  <meta name="description" content="Jogo arcade estilo Mob Control: multiplique sua horda nos portais e destrua as bases inimigas!">
+  <title>Mob Rush — Controle a Horda</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-pill stage-pill">
+        <span class="pill-label">FASE</span>
+        <span id="hud-level" class="pill-value">1</span>
+        <span id="hud-boss-badge" class="boss-badge" hidden>BOSS</span>
+      </div>
+
+      <div class="hud-pill coin-pill">
+        <span class="coin-icon" aria-hidden="true">🪙</span>
+        <span id="hud-coins" class="pill-value">0</span>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-shop" type="button" class="icon-btn shop-btn" aria-label="Loja de Upgrades" title="Loja">
+          <span>⚡</span>
+          <span id="shop-dot" class="notif-dot" hidden></span>
+        </button>
+        <button id="btn-sound" type="button" class="icon-btn" aria-label="Alternar som" title="Som">🔊</button>
+        <button id="btn-install-open" type="button" class="icon-btn install-btn" aria-label="Instalar no celular" title="Instalar App">📲</button>
+      </div>
+    </header>
+
+    <!-- Game Canvas Wrapper -->
+    <main class="arena-wrap">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Live mob counter & Champion meter overlay -->
+      <div class="hud-floating" aria-hidden="true">
+        <div class="mob-counter">
+          <span class="dot blue-dot"></span>
+          <span id="hud-blue-count">0</span>
+          <span class="vs-sep">vs</span>
+          <span id="hud-red-count">0</span>
+          <span class="dot red-dot"></span>
+        </div>
+      </div>
+
+      <!-- Start / Ready Hint Overlay -->
+      <div id="start-hint" class="start-hint">
+        <div class="hint-card">
+          <div class="hint-hand">👆</div>
+          <p class="hint-title">SEGURE E ARRASTE</p>
+          <p class="hint-sub">Mire nos portais azuis para multiplicar sua horda!</p>
+        </div>
+      </div>
+
+      <!-- Champion Ready Banner -->
+      <div id="champion-banner" class="champion-banner" aria-live="polite" hidden>
+        👑 CAMPEÃO LIBERADO!
+      </div>
+    </main>
+
+    <!-- Bottom Champion Bar -->
+    <footer class="hud-bottom">
+      <div class="champ-bar-wrap">
+        <span class="champ-label">👑 CAMPEÃO</span>
+        <div class="champ-track">
+          <div id="champ-fill" class="champ-fill" style="width: 0%"></div>
+        </div>
+        <span id="champ-pct" class="champ-pct">0%</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Result Modal (Victory / Defeat) -->
+  <dialog id="result-dialog" class="game-dialog" aria-labelledby="result-title" closedby="none">
+    <div class="dialog-card">
+      <div id="result-emoji" class="result-emoji">🏆</div>
+      <h1 id="result-title" class="dialog-title">VITÓRIA!</h1>
+      <p id="result-subtitle" class="dialog-sub">Base inimiga destruída!</p>
+
+      <div class="reward-box">
+        <div class="reward-row">
+          <span>Recompensa da Fase</span>
+          <strong id="reward-base">+100 🪙</strong>
+        </div>
+        <div class="reward-row" id="reward-bonus-row">
+          <span>Bônus de Sobreviventes</span>
+          <strong id="reward-bonus">+25 🪙</strong>
+        </div>
+        <div class="reward-row total-row">
+          <span>Total Ganho</span>
+          <strong id="reward-total">+125 🪙</strong>
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button id="btn-result-shop" type="button" class="btn btn-secondary">⚡ Melhorias</button>
+        <button id="btn-result-next" type="button" class="btn btn-primary" autofocus>Próxima Fase ▶</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Upgrades & Cannons Shop Modal -->
+  <dialog id="shop-dialog" class="game-dialog" aria-labelledby="shop-title" closedby="any">
+    <div class="dialog-card shop-card">
+      <div class="dialog-header">
+        <h1 id="shop-title" class="dialog-title">⚡ OFICINA</h1>
+        <div class="shop-coins">🪙 <span id="shop-coins-val">0</span></div>
+        <form method="dialog">
+          <button type="submit" class="close-x" aria-label="Fechar loja">✕</button>
+        </form>
+      </div>
+
+      <section class="shop-section">
+        <h2 class="section-heading">Upgrades do Exército</h2>
+        <div id="upgrades-list" class="upgrades-grid"></div>
+      </section>
+
+      <section class="shop-section">
+        <h2 class="section-heading">Canhões</h2>
+        <div id="cannons-list" class="cannons-grid"></div>
+      </section>
+
+      <form method="dialog" class="dialog-footer-form">
+        <button type="submit" class="btn btn-primary full-width" autofocus>Voltar para a Arena</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Install on Phone Modal -->
+  <dialog id="install-dialog" class="game-dialog" aria-labelledby="install-title" closedby="any">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <h1 id="install-title" class="dialog-title">📲 Instalar no Celular</h1>
+        <form method="dialog">
+          <button type="submit" class="close-x" aria-label="Fechar">✕</button>
+        </form>
+      </div>
+
+      <p class="dialog-sub">Instale o <strong>Mob Rush</strong> na tela inicial do seu celular para jogar em tela cheia e até offline!</p>
+
+      <div id="install-native-wrap" hidden>
+        <button id="btn-install-now" type="button" class="btn btn-primary full-width">⬇️ Instalar Aplicativo Agora</button>
+      </div>
+
+      <div class="install-steps">
+        <div class="install-os">
+          <strong>🤖 Android (Chrome):</strong>
+          <p>Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito e escolha <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</p>
+        </div>
+        <div class="install-os">
+          <strong>🍎 iPhone / iPad (Safari):</strong>
+          <p>Toque no botão <strong>Compartilhar (⬆️)</strong> na barra inferior e escolha <strong>"Adicionar à Tela de Início"</strong>.</p>
+        </div>
+      </div>
+
+      <form method="dialog" class="dialog-footer-form">
+        <button type="submit" class="btn btn-secondary full-width" autofocus>Entendi</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
